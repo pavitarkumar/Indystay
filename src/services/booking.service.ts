@@ -9,6 +9,7 @@ import { assignRoomsToBooking } from './inventory.service';
 import { createNotification } from '@/lib/notifications/notification.service';
 import { createAuditLog } from '@/lib/audit/audit.service';
 import { getCustomerLoyalty, redeemCustomerFreeNight } from './loyalty.service';
+import { sendBookingConfirmationEmail } from '@/lib/email/mailer';
 import mongoose from 'mongoose';
 
 function generateBookingReference(): string {
@@ -190,6 +191,23 @@ export async function createBookingRequest(params: CreateBookingRequestParams): 
       entityId: booking._id.toString(),
     });
   }
+
+  // Send booking confirmation email asynchronously (non-blocking)
+  sendBookingConfirmationEmail({
+    toEmail: params.guestDetails.email,
+    guestName: params.guestDetails.fullName,
+    bookingReference,
+    hotelName: hotel.name,
+    hotelCity: hotel.city,
+    roomTypeName: roomType.name,
+    checkInDate: checkIn,
+    checkOutDate: checkOut,
+    totalPrice: pricing.totalPrice,
+    advancePaid: advancePaymentAmount,
+    balanceDue: balanceDueAtHotel,
+  }).catch((err) => {
+    console.warn('[IndiStay Email] Booking confirmation email skipped:', err instanceof Error ? err.message : err);
+  });
 
   return booking;
 }

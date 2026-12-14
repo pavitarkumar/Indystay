@@ -207,12 +207,12 @@ function LoginForm() {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Password
               </label>
-              <a
-                href="mailto:support@indistay.com?subject=Password%20Reset%20Request"
+              <Link
+                href="/auth/forgot-password"
                 className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
               >
                 Forgot password?
-              </a>
+              </Link>
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
