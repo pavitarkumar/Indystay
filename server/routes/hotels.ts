@@ -12,8 +12,43 @@ import { normalizeDateString } from '../../src/utils/date';
 import { authenticate, requireAuth } from '../middleware/auth';
 import { connectBackendDatabase } from '../db';
 import { memoryCache } from '../cache';
+import { z } from 'zod';
+import { getAIHotelRecommendations } from '../../src/services/ai-rerank.service';
 
 export const hotelsRouter = Router();
+
+const aiRecommendBodySchema = z.object({
+  query: z.string().trim().min(2, 'Please describe what kind of stay you are looking for').max(400),
+  city: z.string().trim().max(100).optional(),
+  checkIn: z.string().trim().max(30).optional(),
+  checkOut: z.string().trim().max(30).optional(),
+  guests: z.coerce.number().int().min(1).max(30).optional(),
+  rooms: z.coerce.number().int().min(1).max(15).optional(),
+  maxPricePerNight: z.coerce.number().min(0).max(500000).optional(),
+});
+
+// POST /api/hotels/ai-recommend
+hotelsRouter.post('/ai-recommend', async (req: Request, res: Response) => {
+  try {
+    const parsed = aiRecommendBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        error: parsed.error.issues[0]?.message || 'Invalid recommendation request',
+      });
+    }
+
+    await connectBackendDatabase();
+    const result = await getAIHotelRecommendations(parsed.data);
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('[Express /api/hotels/ai-recommend] Error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to generate AI hotel recommendations',
+    });
+  }
+});
 
 // Helper to check hotel admin or super admin ownership
 async function checkHotelAccess(userId: string, userRole: string, hotelId: string): Promise<boolean> {

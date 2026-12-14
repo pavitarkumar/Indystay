@@ -10,6 +10,7 @@ import { normalizeDateString } from '@/utils/date';
 import { Building2, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
 import { AskAIButton } from '@/components/ai/AskAIButton';
+import { AIHotelRecommender } from '@/components/hotels/AIHotelRecommender';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,6 +128,15 @@ export default async function HotelsSearchPage({ searchParams }: PageProps) {
           compact
         />
       </div>
+
+      {/* Inline AI Smart Stay Recommender (Non-Chatbot) */}
+      <AIHotelRecommender
+        initialCity={city}
+        checkIn={checkIn}
+        checkOut={checkOut}
+        guests={guests}
+        rooms={rooms}
+      />
 
       {/* Results Header and Quick Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-6 border-b border-slate-200 gap-4">
