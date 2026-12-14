@@ -6,6 +6,7 @@ import {
   hashOtp,
   sendRegistrationOtpEmail,
   sendPasswordResetOtpEmail,
+  sendPasswordChangedAlertEmail,
 } from '@/lib/email/mailer';
 
 export class OtpServiceError extends Error {
@@ -218,4 +219,8 @@ export async function verifyAndResetPassword(params: {
   user.passwordHash = await hashPassword(params.newPassword);
   await user.save();
   await EmailOtp.deleteOne({ _id: record._id });
+
+  sendPasswordChangedAlertEmail(normalizedEmail, user.name).catch((err) => {
+    console.warn('[IndiStay Email] Password change alert email skipped:', err instanceof Error ? err.message : err);
+  });
 }

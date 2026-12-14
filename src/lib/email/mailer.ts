@@ -269,3 +269,49 @@ export async function sendBookingConfirmationEmail(params: {
     html,
   });
 }
+
+export async function sendPasswordChangedAlertEmail(
+  toEmail: string,
+  recipientName: string
+): Promise<void> {
+  const { fromEmail } = getSmtpConfig();
+  const transporter = createMailTransporter();
+  const safeName = escapeHtml(recipientName || 'Guest');
+  const changedAt = new Date().toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
+
+  const html = `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8fafc; padding: 32px 16px;">
+      <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0;">
+        <div style="background-color: #1e1b4b; padding: 26px 32px; text-align: center; color: #ffffff;">
+          <h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: #ffffff;">IndiStay</h1>
+          <p style="margin: 6px 0 0; font-size: 13px; color: #c7d2fe;">Account Security Alert</p>
+        </div>
+        <div style="padding: 32px;">
+          <h2 style="margin: 0 0 12px; font-size: 20px; color: #0f172a;">Your Password Was Changed</h2>
+          <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #475569;">
+            Namaste <strong>${safeName}</strong>,<br/>
+            This is a security confirmation that the password for your <strong>IndiStay</strong> account (<strong>${escapeHtml(toEmail)}</strong>) was successfully updated on <strong>${escapeHtml(changedAt)} IST</strong>.
+          </p>
+          <div style="background-color: #f8fafc; border-left: 4px solid #4f46e5; border-radius: 10px; padding: 14px 18px; margin: 20px 0; font-size: 13px; color: #334155;">
+            If you made this change, no further action is needed. If you did <strong>not</strong> authorize this change, please reset your password immediately or contact support.
+          </div>
+        </div>
+        <div style="background-color: #f1f5f9; padding: 16px 32px; text-align: center; font-size: 11px; color: #64748b;">
+          &copy; ${new Date().getFullYear()} IndiStay Hospitality Network. All rights reserved.
+        </div>
+      </div>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"IndiStay Security" <${fromEmail}>`,
+    to: toEmail,
+    subject: 'Security Alert: Your IndiStay password was changed',
+    text: `Namaste ${recipientName || 'Guest'}, your IndiStay account (${toEmail}) password was changed on ${changedAt} IST. If you did not make this change, please contact support immediately.`,
+    html,
+  });
+}
