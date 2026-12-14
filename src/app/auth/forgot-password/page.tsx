@@ -15,6 +15,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PasswordStrengthIndicator } from '@/components/ui/PasswordStrengthIndicator';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -259,6 +260,7 @@ export default function ForgotPasswordPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <PasswordStrengthIndicator password={newPassword} />
             </div>
 
             <Button

@@ -22,6 +22,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PasswordStrengthIndicator } from '@/components/ui/PasswordStrengthIndicator';
 
 function RegisterForm() {
   const router = useRouter();
@@ -378,6 +379,7 @@ function RegisterForm() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <PasswordStrengthIndicator password={password} />
             </div>
 
             <Button
