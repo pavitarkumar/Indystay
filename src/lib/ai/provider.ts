@@ -92,7 +92,7 @@ export function resolveAIProviderConfig(): AIProviderConfig | null {
     return {
       provider: 'gemini',
       apiKey,
-      model: stripQuotes(process.env.AI_MODEL) || 'gemini-3.8-flash',
+      model: stripQuotes(process.env.AI_MODEL) || 'gemini-3.5-flash-lite',
       baseUrl: stripQuotes(process.env.AI_BASE_URL) || 'https://generativelanguage.googleapis.com/v1beta',
       timeoutMs,
     };
@@ -115,7 +115,7 @@ export function resolveAIProviderConfig(): AIProviderConfig | null {
     return {
       provider: 'gemini',
       apiKey: geminiKey,
-      model: stripQuotes(process.env.AI_MODEL) || 'gemini-3.8-flash',
+      model: stripQuotes(process.env.AI_MODEL) || 'gemini-3.5-flash-lite',
       baseUrl: stripQuotes(process.env.AI_BASE_URL) || 'https://generativelanguage.googleapis.com/v1beta',
       timeoutMs,
     };
@@ -345,6 +345,14 @@ class GeminiProvider implements AIProvider {
       }
     }
 
+    // Ensure the last message in contents is never role "model"
+    while (contents.length > 0 && contents[contents.length - 1].role === 'model') {
+      contents.pop();
+    }
+    if (contents.length === 0) {
+      throw new AIProviderError('No user message available to send to Gemini.', 'MALFORMED_RESPONSE', 400);
+    }
+
     const body: Record<string, unknown> = {
       contents,
       generationConfig: {
@@ -370,29 +378,51 @@ class GeminiProvider implements AIProvider {
     }
 
     const url = `${this.baseUrl}/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const maxAttempts = 3;
+    let response: Response | null = null;
 
-    let response: Response;
-    try {
-      response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-    } catch (err) {
-      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-        throw new AIProviderError('AI provider request timed out', 'TIMEOUT', 504);
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+      } catch (err) {
+        console.error(`[GeminiProvider] Network/timeout error (model=${this.model}, attempt=${attempt}):`, err);
+        if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+          throw new AIProviderError('AI provider request timed out', 'TIMEOUT', 504);
+        }
+        throw new AIProviderError('Unable to reach AI provider', 'UPSTREAM_ERROR', 502);
       }
+
+      if (response.status === 503 && attempt < maxAttempts) {
+        const errPreview = await response.text().catch(() => '');
+        console.warn(
+          `[GeminiProvider] 503 Service Unavailable (model=${this.model}, attempt=${attempt}/${maxAttempts}). Retrying...`,
+          errPreview.slice(0, 300)
+        );
+        await new Promise((resolve) => setTimeout(resolve, 800 * attempt));
+        continue;
+      }
+
+      break;
+    }
+
+    if (!response) {
       throw new AIProviderError('Unable to reach AI provider', 'UPSTREAM_ERROR', 502);
     }
 
     if (response.status === 429) {
+      const errText = await response.text().catch(() => '');
+      console.error(`[GeminiProvider] Rate limited 429 (model=${this.model}):`, errText.slice(0, 500));
       throw new AIProviderError('AI provider rate limit exceeded. Please try again shortly.', 'RATE_LIMITED', 429);
     }
 
     if (!response.ok) {
       const errText = await response.text().catch(() => '');
-      console.error(`[GeminiProvider] Upstream error ${response.status}:`, errText.slice(0, 500));
+      console.error(`[GeminiProvider] Upstream error ${response.status} (model=${this.model}):`, errText.slice(0, 1000));
       throw new AIProviderError(`AI provider returned status ${response.status}`, 'UPSTREAM_ERROR', 502);
     }
 

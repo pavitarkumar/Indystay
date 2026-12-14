@@ -21,6 +21,7 @@ import { loyaltyRouter } from './routes/loyalty';
 import { chatRouter } from './routes/chat';
 import { notificationsRouter } from './routes/notifications';
 import { adminRouter } from './routes/admin';
+import { aiRouter } from './routes/ai';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -104,6 +105,7 @@ app.use('/api/loyalty', loyaltyRouter);
 app.use('/api/chat', chatRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/ai', aiRouter);
 
 // 404 Handler for unrecognized API routes
 app.use((req: Request, res: Response) => {

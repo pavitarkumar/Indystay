@@ -151,7 +151,12 @@ export function HotelAssistant() {
       .map((m) => ({ role: m.role, content: m.content }));
 
     try {
-      const res = await fetch('/api/ai/recommend', {
+      const apiBase = (
+        process.env.NEXT_PUBLIC_API_URL ||
+        process.env.NEXT_PUBLIC_BACKEND_URL ||
+        ''
+      ).replace(/\/+$/, '');
+      const res = await fetch(`${apiBase}/api/ai/recommend`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -236,7 +241,7 @@ export function HotelAssistant() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open IndiStay AI Hotel Concierge"
-          className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5 px-4 py-3 rounded-full bg-indigo-600 text-white shadow-xl hover:bg-indigo-700 transition-all hover:scale-[1.02] cursor-pointer border border-indigo-500/40"
+          className="fixed bottom-24 right-4 sm:right-6 z-40 flex items-center gap-2.5 px-4 py-3 rounded-full bg-indigo-600 text-white shadow-xl hover:bg-indigo-700 transition-all hover:scale-[1.02] cursor-pointer border border-indigo-500/40"
         >
           <Sparkles className="w-4 h-4" />
           <span className="text-sm font-semibold">Ask AI Concierge</span>
