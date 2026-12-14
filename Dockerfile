@@ -3,9 +3,9 @@ FROM node:20-alpine AS runner
 
 WORKDIR /app
 
-# Install dependencies
-COPY package*.json ./
-RUN npm install
+# Install dependencies cleanly without lockfile arborist conflicts
+COPY package.json ./
+RUN npm install --legacy-peer-deps
 
 # Copy application files
 COPY . .
