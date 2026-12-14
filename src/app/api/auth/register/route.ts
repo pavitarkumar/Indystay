@@ -3,12 +3,17 @@ import { connectToDatabase } from '@/lib/db/connection';
 import { User } from '@/models/User';
 import { hashPassword } from '@/lib/auth/password';
 import { setSessionCookie } from '@/lib/auth/session';
-import { registerSchema } from '@/lib/validation/auth.schema';
+import { registerWithOtpSchema } from '@/lib/validation/auth.schema';
+import {
+  verifyAndConsumeRegistrationOtp,
+  OtpServiceError,
+} from '@/lib/auth/registration-otp.service';
+import { sendWelcomeCongratulationEmail } from '@/lib/email/mailer';
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const parsed = registerSchema.safeParse(body);
+    const parsed = registerWithOtpSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -17,7 +22,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, password, phone, role } = parsed.data;
+    const { name, email, password, phone, role, otp } = parsed.data;
 
     await connectToDatabase();
 
@@ -29,14 +34,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Verify 6-digit email OTP before creating account
+    await verifyAndConsumeRegistrationOtp(email, otp);
+
     const passwordHash = await hashPassword(password);
+    const assignedRole = role === 'HOTEL_ADMIN' ? 'HOTEL_ADMIN' : 'CUSTOMER';
 
     const user = await User.create({
       name,
       email,
       passwordHash,
       phone,
-      role: role === 'HOTEL_ADMIN' ? 'HOTEL_ADMIN' : 'CUSTOMER',
+      role: assignedRole,
       accountStatus: 'ACTIVE',
       emailVerifiedAt: new Date(),
     });
@@ -49,9 +58,19 @@ export async function POST(req: NextRequest) {
       assignedHotelId: user.assignedHotelId?.toString() || null,
     });
 
+    // Send Congratulations Welcome Email via Nodemailer
+    let welcomeEmailSent = false;
+    try {
+      await sendWelcomeCongratulationEmail(user.email, user.name, assignedRole);
+      welcomeEmailSent = true;
+    } catch (mailError) {
+      console.error('Welcome email delivery failed after account creation:', mailError);
+    }
+
     return NextResponse.json({
       success: true,
-      message: 'Account created successfully',
+      message: 'Account verified and created successfully',
+      welcomeEmailSent,
       user: {
         id: user._id.toString(),
         name: user.name,
@@ -61,6 +80,13 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
+    if (error instanceof OtpServiceError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.statusCode }
+      );
+    }
+
     console.error('Registration error:', error);
     return NextResponse.json(
       { success: false, error: 'Registration failed. Please try again later.' },

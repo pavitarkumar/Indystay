@@ -11,10 +11,18 @@ export const registerSchema = z.object({
   role: z.enum(['CUSTOMER', 'HOTEL_ADMIN']).default('CUSTOMER'),
 });
 
+export const registerWithOtpSchema = registerSchema.extend({
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Please enter a valid 6-digit verification OTP'),
+});
+
 export const loginSchema = z.object({
   email: z.string().email('Please provide a valid email address').toLowerCase().trim(),
   password: z.string().min(1, 'Password is required'),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type RegisterWithOtpInput = z.infer<typeof registerWithOtpSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
