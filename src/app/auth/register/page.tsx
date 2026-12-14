@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -35,7 +35,45 @@ function RegisterForm() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [resendCooldown, setResendCooldown] = useState(0);
+
+  const otpDigits = Array.from({ length: 6 }, (_, i) => otp[i] || '');
+
+  const handleOtpDigitChange = (index: number, rawValue: string) => {
+    const digit = rawValue.replace(/\D/g, '').slice(-1);
+    const nextDigits = [...otpDigits];
+    nextDigits[index] = digit;
+    setOtp(nextDigits.join(''));
+    if (digit && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      if (otpDigits[index]) {
+        const nextDigits = [...otpDigits];
+        nextDigits[index] = '';
+        setOtp(nextDigits.join(''));
+      } else if (index > 0) {
+        otpRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    setOtp(pasted);
+    const focusIndex = Math.min(pasted.length, 5);
+    otpRefs.current[focusIndex]?.focus();
+  };
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -277,7 +315,6 @@ function RegisterForm() {
                   type="text"
                   required
                   minLength={2}
-                  placeholder="e.g. Rahul Sharma"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium bg-slate-50/50 hover:bg-white focus:bg-white"
@@ -295,7 +332,6 @@ function RegisterForm() {
                   <input
                     type="email"
                     required
-                    placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium bg-slate-50/50 hover:bg-white focus:bg-white"
@@ -311,7 +347,6 @@ function RegisterForm() {
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <input
                     type="tel"
-                    placeholder="+91 98765 43210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium bg-slate-50/50 hover:bg-white focus:bg-white"
@@ -330,7 +365,6 @@ function RegisterForm() {
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={8}
-                  placeholder="At least 8 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-10 pr-11 py-3 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium bg-slate-50/50 hover:bg-white focus:bg-white"
@@ -358,58 +392,51 @@ function RegisterForm() {
             </Button>
           </form>
         ) : (
-          <form onSubmit={handleVerifyAndRegister} className="space-y-5">
-            <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 text-xs text-slate-700 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
-                  Verifying Email
-                </span>
-                <span className="font-bold text-slate-900 truncate block">{email}</span>
+          <form onSubmit={handleVerifyAndRegister} className="space-y-5 animate-in fade-in duration-200">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  6-Digit Verification Code
+                </label>
+                <span className="text-[11px] font-medium text-slate-400">Valid for 5 mins</span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('DETAILS');
-                  setError('');
-                  setInfoMessage('');
-                }}
-                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 shrink-0 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Edit Details</span>
-              </button>
-            </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Enter 6-Digit Email OTP
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-4" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="\d{6}"
-                  maxLength={6}
-                  required
-                  autoFocus
-                  placeholder="• • • • • •"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="w-full pl-10 pr-4 py-3 text-center tracking-[0.5em] font-mono text-lg font-black border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 transition-all bg-slate-50/50 hover:bg-white focus:bg-white"
-                />
+              <div className="flex items-center justify-center gap-2 sm:gap-2.5 py-1">
+                {otpDigits.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(el) => {
+                      otpRefs.current[index] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    autoFocus={index === 0}
+                    aria-label={`OTP digit ${index + 1}`}
+                    value={digit}
+                    onChange={(e) => handleOtpDigitChange(index, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                    onPaste={handleOtpPaste}
+                    className={`w-10 h-11 sm:w-11 sm:h-12 text-center font-mono text-lg font-bold rounded-lg border transition-all duration-150 focus:outline-none ${
+                      digit
+                        ? 'bg-white border-indigo-500 text-slate-900 shadow-2xs ring-2 ring-indigo-500/15'
+                        : 'bg-slate-50/70 border-slate-200 text-slate-900 hover:bg-white focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
+                    }`}
+                  />
+                ))}
               </div>
-              <div className="flex items-center justify-between mt-2.5 text-xs">
-                <span className="text-slate-500">OTP expires in 10 minutes</span>
+
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <span className="text-slate-500">Didn&apos;t receive the code?</span>
                 <button
                   type="button"
                   disabled={resendCooldown > 0 || loading}
                   onClick={() => handleSendOtp()}
-                  className="inline-flex items-center gap-1.5 font-bold text-indigo-600 hover:text-indigo-800 disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-bold text-indigo-600 hover:text-indigo-800 disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                   <span>
-                    {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}
+                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
                   </span>
                 </button>
               </div>

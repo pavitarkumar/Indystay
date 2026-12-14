@@ -15,11 +15,11 @@ export class OtpServiceError extends Error {
   }
 }
 
-const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
+const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 const MAX_OTP_ATTEMPTS = 5;
 
 /**
- * Generates a 6-digit OTP, stores its SHA-256 hash in MongoDB with a 10-minute TTL,
+ * Generates a 6-digit OTP, stores its SHA-256 hash in MongoDB with a 5-minute TTL,
  * and sends it to the user's email via Nodemailer.
  */
 export async function issueRegistrationOtp(params: {

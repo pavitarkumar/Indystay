@@ -62,8 +62,8 @@ export async function sendRegistrationOtpEmail(
   const html = `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8fafc; padding: 32px 16px;">
       <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);">
-        <div style="background: linear-gradient(135deg, #1e1b4b, #4338ca); padding: 28px 32px; text-align: center; color: #ffffff;">
-          <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">IndiStay</h1>
+        <div style="background-color: #1e1b4b; padding: 28px 32px; text-align: center; color: #ffffff;">
+          <h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: #ffffff;">IndiStay</h1>
           <p style="margin: 6px 0 0; font-size: 13px; color: #c7d2fe;">Handpicked Luxury Stays &amp; Verified Hospitality</p>
         </div>
         <div style="padding: 32px;">
@@ -72,18 +72,18 @@ export async function sendRegistrationOtpEmail(
             Namaste <strong>${safeName}</strong>,<br/>
             Thank you for creating an account with <strong>IndiStay</strong>. Use the One-Time Password (OTP) below to complete your account verification:
           </p>
-          <div style="margin: 24px 0; padding: 20px; background: #eef2ff; border: 2px dashed #6366f1; border-radius: 16px; text-align: center;">
+          <div style="margin: 24px 0; padding: 20px; background-color: #eef2ff; border: 2px dashed #6366f1; border-radius: 16px; text-align: center;">
             <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #4f46e5; font-weight: 700; margin-bottom: 8px;">Your 6-Digit Verification OTP</span>
             <span style="font-family: 'Courier New', monospace; font-size: 34px; font-weight: 900; letter-spacing: 8px; color: #1e1b4b;">${otp}</span>
           </div>
           <p style="margin: 0 0 12px; font-size: 13px; color: #64748b;">
-            This OTP is valid for <strong>10 minutes</strong>. For your security, please do not share this code with anyone.
+            This OTP is valid for <strong>5 minutes</strong>. For your security, please do not share this code with anyone.
           </p>
           <p style="margin: 0; font-size: 12px; color: #94a3b8;">
             If you did not request this registration, you can safely ignore this email.
           </p>
         </div>
-        <div style="background: #f1f5f9; padding: 16px 32px; text-align: center; font-size: 11px; color: #64748b;">
+        <div style="background-color: #f1f5f9; padding: 16px 32px; text-align: center; font-size: 11px; color: #64748b;">
           &copy; ${new Date().getFullYear()} IndiStay Hospitality Network. All rights reserved.
         </div>
       </div>
@@ -94,7 +94,7 @@ export async function sendRegistrationOtpEmail(
     from: `"IndiStay Verification" <${fromEmail}>`,
     to: toEmail,
     subject: `${otp} is your IndiStay Account Verification OTP`,
-    text: `Namaste ${recipientName || 'Guest'}, your IndiStay verification OTP is ${otp}. It is valid for 10 minutes. Do not share it with anyone.`,
+    text: `Namaste ${recipientName || 'Guest'}, your IndiStay verification OTP is ${otp}. It is valid for 5 minutes. Do not share it with anyone.`,
     html,
   });
 }
@@ -113,9 +113,9 @@ export async function sendWelcomeCongratulationEmail(
   const html = `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8fafc; padding: 32px 16px;">
       <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);">
-        <div style="background: linear-gradient(135deg, #065f46, #047857); padding: 30px 32px; text-align: center; color: #ffffff;">
+        <div style="background-color: #065f46; padding: 30px 32px; text-align: center; color: #ffffff;">
           <div style="font-size: 32px; margin-bottom: 6px;">🎉</div>
-          <h1 style="margin: 0; font-size: 24px; font-weight: 800;">Congratulations, ${safeName}!</h1>
+          <h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #ffffff;">Congratulations, ${safeName}!</h1>
           <p style="margin: 8px 0 0; font-size: 14px; color: #d1fae5;">Your IndiStay Account Has Been Successfully Created</p>
         </div>
         <div style="padding: 32px;">
