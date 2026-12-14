@@ -9,6 +9,7 @@ import { buildLocationSearchFilter, rankHotelsBySearchRelevance } from '@/lib/se
 import { normalizeDateString } from '@/utils/date';
 import { Building2, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
+import { AskAIButton } from '@/components/ai/AskAIButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -144,7 +145,11 @@ export default async function HotelsSearchPage({ searchParams }: PageProps) {
         </div>
 
         {/* Sort & Filter controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <AskAIButton
+            prompt={city ? `Find the best hotels in ${city}` : undefined}
+            label="Ask AI"
+          />
           <div className="flex items-center gap-1.5 text-xs text-slate-500 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
             <span className="font-semibold text-slate-700">Sort:</span>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { HotelAssistant } from '@/components/ai/HotelAssistant';
 
 export const metadata: Metadata = {
   title: 'IndiStay — Production-Grade Hotel Booking Platform',
@@ -29,6 +30,7 @@ export default function RootLayout({
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
+        <HotelAssistant />
       </body>
     </html>
   );
