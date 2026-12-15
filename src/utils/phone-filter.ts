@@ -10,6 +10,7 @@ export function containsPhoneNumber(text: string): boolean {
 
   // 1. Matches phone numbers (standard, formatted, and spaced-out digits)
   // e.g. +91 98765 43210, 98765-43210, 09876543210, (987) 654-3210, 9 8 7 6 5 4 3 2 1 0 .
+  //made stronger.
   const spacedPhoneRegex = /(?:(?:\+|0{1,2})[\s.-]*)?(?:\(?\d{1,4}\)?[\s.-]*)?(?:\d[\s.,\-_*#/()~]{0,3}){6,14}\d/;
   if (spacedPhoneRegex.test(normalized)) {
     return true;
